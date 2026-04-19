@@ -1,36 +1,75 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Screen Canvas
+
+Draw on your screen with your fingers using your camera. No stylus, no touch screen — just your hand.
+
+## Features
+
+- **Finger drawing** — Move your index finger in front of the camera to draw freehand strokes
+- **Geometric shapes** — Switch to line, rectangle, circle, or triangle mode; show your finger to set the start point, move to size the shape, lift to place it
+- **Color picker** — 8 preset colors + a custom color input; selection shown with a live ring indicator
+- **Voice commands** — Speak to switch shapes, draw shapes automatically, or change color without touching the UI
+- **Export** — Capture the current frame (camera + drawing) as a PNG
+- **Clear** — Wipe the canvas and start fresh
+
+## Voice Commands
+
+| Say | Action |
+|-----|--------|
+| `"draw rectangle"` / `"make a circle"` | Draws that shape centred on screen |
+| `"rectangle"` / `"circle"` / `"triangle"` / `"line"` / `"freehand"` | Switches drawing mode |
+| `"red"` / `"blue"` / `"green"` / `"yellow"` / `"orange"` / `"purple"` / `"pink"` / `"white"` | Changes draw color |
+
+Action trigger words: *draw, make, create, add, place, put*. Articles (*a, an, the*) between the action and shape are ignored.
+
+## Tech Stack
+
+| Layer | Technology |
+|-------|-----------|
+| Framework | Next.js 16 (App Router) |
+| UI | React 19 + Tailwind CSS 4 |
+| Hand tracking | MediaPipe Hands (WASM via CDN) |
+| State management | Zustand 5 |
+| Voice input | Web Speech API (browser built-in) |
+| Language | TypeScript 5 |
 
 ## Getting Started
 
-First, run the development server:
-
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000) and grant camera permission. Wait ~3 seconds for the hand tracking model to download, then move your index finger to draw.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## How It Works
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. The browser opens the front-facing camera and displays it mirrored (like a selfie)
+2. MediaPipe Hands runs in real time and detects the index fingertip (landmark #8)
+3. **Freehand mode** — lines are drawn between consecutive fingertip positions
+4. **Shape modes** — fingertip appearance sets the start point; a dashed preview updates as you move; lifting your hand commits the shape
+5. Voice recognition listens continuously and parses transcripts for shape, color, or draw commands
+6. Export composites the mirrored video frame and drawing canvas into a single PNG
 
-## Learn More
+## Project Structure
 
-To learn more about Next.js, take a look at the following resources:
+```
+src/
+  app/
+    layout.tsx          # Root layout, fonts, metadata
+    page.tsx            # Entry point
+  components/
+    FingerCanvas.tsx    # Main canvas + camera + MediaPipe orchestration
+    ColorPanel.tsx      # Floating color picker (reads/writes Zustand store)
+    ShapePanel.tsx      # Floating shape selector (reads/writes Zustand store)
+  store/
+    canvasStore.ts      # Zustand store: drawColor, drawMode, isListening, voiceToast
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Browser Support
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Requires a browser with:
+- `getUserMedia` (camera access)
+- `SpeechRecognition` / `webkitSpeechRecognition` for voice (Chrome / Edge; Firefox not supported for voice)
+- WebAssembly (for MediaPipe)
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Voice commands work best in Chrome.
